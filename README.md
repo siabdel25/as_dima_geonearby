@@ -55,8 +55,7 @@ cahier des charges.
 ### F4 — Fonctionnalités PWA
 
 - **Installabilité** : manifeste web complet (nom, `short_name`, couleurs,
-  icônes dont une icône *maskable*, raccourcis applicatifs « Autour de moi »
-  et « Mes favoris »).
+  icônes dont une icône *maskable*, raccourcis applicatifs).
 - **Mode hors ligne partiel** : precache de l'app shell, tuiles OSM déjà
   consultées conservées, réponses API servies depuis le cache en cas de
   coupure réseau.
@@ -152,60 +151,8 @@ Le flux d'une recherche de proximité :
    annotés de leur distance en mètres ;
 5. Leaflet affiche les marqueurs, la liste latérale affiche les résultats.
 
-### Arborescence du dépôt
-
-```
-dimaGeoNearby/
-├── backend/
-│   ├── config/
-│   │   ├── settings.py            # PostGIS, DRF, Celery, CORS, cache Redis
-│   │   ├── urls.py                # /api/, /api/docs/, /admin/, /health/
-│   │   ├── celery.py              # Application Celery
-│   │   ├── asgi.py / wsgi.py
-│   │   └── __init__.py
-│   ├── services/
-│   │   ├── models.py              # Category, Service, Favorite
-│   │   ├── views.py               # Vues DRF (proximité, favoris, auth)
-│   │   ├── serializers.py         # Entrées/sorties lat/lon, distance
-│   │   ├── urls.py                # Routeur DRF
-│   │   ├── tasks.py               # Tâches Celery (imports, géocodage, purge)
-│   │   ├── permissions.py         # IsAdminOrReadOnly, IsOwner
-│   │   ├── pagination.py
-│   │   ├── admin.py / signals.py / apps.py
-│   │   ├── migrations/
-│   │   ├── management/commands/
-│   │   │   ├── seed_categories.py
-│   │   │   └── import_services.py
-│   │   └── tests/                 # 57 tests (test_api.py, test_features.py)
-│   ├── scripts/init-db.sql        # Activation des extensions PostGIS
-│   ├── requirements.txt
-│   ├── pytest.ini
-│   ├── Dockerfile
-│   └── manage.py
-├── frontend/
-│   ├── src/
-│   │   ├── components/            # MapView, ParkingCard, PlaceCard, FavoriteCard,
-│   │   │                          # CategoryChips, NearestStrip, SaveSpotSheet,
-│   │   │                          # TagInput, MapLinksMenu, ToastHost, AuthModal
-│   │   ├── views/                 # HomeView.vue, FavoritesView.vue (lieux + historique)
-│   │   ├── stores/                # mapStore, authStore, favoritesStore
-│   │   ├── composables/           # useGeolocation.js, useToast.js
-│   │   ├── utils/                 # format, kinds, maps, geo
-│   │   ├── services/api.js        # Client axios centralisé
-│   │   ├── router/index.js
-│   │   ├── assets/main.css
-│   │   ├── App.vue / main.js
-│   ├── public/icons/              # 192, 512, maskable, favicon
-│   ├── vite.config.js             # Configuration PWA + Workbox
-│   ├── nginx.conf                 # Service SPA, sw.js en no-store
-│   ├── package.json
-│   ├── Dockerfile
-│   └── .env.example
-├── docker-compose.yml             # db, redis, backend, worker, beat, frontend
-├── .env.example
-├── CLAUDE.md
-└── README.md
-```
+L'arborescence détaillée du dépôt figure dans la section
+[Structure du projet](#structure-du-projet).
 
 ---
 
@@ -260,7 +207,7 @@ dimaGeoNearby/
 
 ```bash
 # 1. Cloner le dépôt
-git clone <url-du-depot> dimaGeoNearby
+git clone https://github.com/siabdel25/as_dima_geonearby.git dimaGeoNearby
 cd dimaGeoNearby
 
 # 2. Créer le fichier d'environnement
@@ -274,14 +221,16 @@ docker compose exec backend python manage.py migrate
 
 # 5. Initialiser les catégories et un jeu de services de démonstration
 docker compose exec backend python manage.py seed_categories --with-services
-docker compose exec backend python manage.py ensure_postgis   # vérifie/active PostGIS
 
 # 6. Créer un compte administrateur (pour l'admin Django et les imports)
 docker compose exec backend python manage.py createsuperuser
 ```
 
-Les migrations sont également appliquées automatiquement au démarrage du
-conteneur `backend` (voir `command` dans [docker-compose.yml](docker-compose.yml)).
+Au démarrage du conteneur `backend`, la commande `ensure_postgis` (qui crée
+l'extension PostGIS si elle manque, même sur un volume existant) puis les
+migrations sont exécutées automatiquement (voir `command` dans
+[docker-compose.yml](docker-compose.yml)). Les étapes 4 et 5 restent utiles
+pour relancer manuellement.
 
 ### Points d'accès
 
@@ -462,10 +411,14 @@ npm run format     # formatage Prettier
 | `POSTGRES_PASSWORD` | `geonearby` | Mot de passe PostgreSQL |
 | `POSTGRES_HOST` | `db` | Hôte PostgreSQL (`localhost` hors Docker) |
 | `POSTGRES_PORT` | `5432` | Port PostgreSQL |
+| `POSTGRES_HOST_PORT` | `5432` | Port hôte publié pour PostgreSQL (à changer en cas de conflit) |
+| `REDIS_HOST_PORT` | `6379` | Port hôte publié pour Redis (à changer en cas de conflit) |
+| `BACKEND_HOST_PORT` | `8000` | Port hôte publié pour l'API Django |
+| `FRONTEND_HOST_PORT` | `8080` | Port hôte publié pour la PWA nginx |
 | `CELERY_BROKER_URL` | `redis://redis:6379/0` | Broker Celery |
 | `CELERY_RESULT_BACKEND` | `redis://redis:6379/1` | Backend de résultats Celery |
 | `CELERY_TASK_ALWAYS_EAGER` | `False` | Exécution synchrone des tâches (tests, dev sans worker) |
-| `REDIS_URL` | `redis://redis:6379/2` | Cache applicatif (Overpass, géocodage) |
+| `REDIS_URL` | `redis://redis:6379/2` | Cache applicatif (Overpass, géocodage) — défini dans `docker-compose.yml`, absent de `.env.example` |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Origines autorisées pour le frontend |
 | `OVERPASS_API_URL` | `https://overpass-api.de/api/interpreter` | Instance Overpass interrogée |
 | `NOMINATIM_API_URL` | `https://nominatim.openstreetmap.org` | Instance Nominatim interrogée |
@@ -479,10 +432,6 @@ npm run format     # formatage Prettier
 
 | Variable | Défaut | Description |
 | --- | --- | --- |
-| `POSTGRES_HOST_PORT` | `5432` | Port hôte publié pour PostgreSQL (à changer en cas de conflit) |
-| `REDIS_HOST_PORT` | `6379` | Port hôte publié pour Redis (à changer en cas de conflit) |
-| `BACKEND_HOST_PORT` | `8000` | Port hôte publié pour l'API Django |
-| `FRONTEND_HOST_PORT` | `8080` | Port hôte publié pour la PWA nginx |
 | `VITE_API_BASE_URL` | `http://localhost:8000/api` | URL de base de l'API DRF (axios + règles de cache PWA) |
 | `VITE_DEV_PORT` | `5173` | Port du serveur de développement Vite |
 | `VITE_DEV_PROXY` | `false` | Active le proxy `/api` pour éviter le CORS en développement |
@@ -528,6 +477,7 @@ incluent un champ `distance` en mètres.
 | `POST` | `/api/auth/register/` | Création de compte (renvoie un token immédiatement) | Non |
 | `POST` | `/api/auth/logout/` | Invalide le token courant | Oui (token) |
 | `GET` | `/api/auth/me/` | Profil de l'utilisateur authentifié | Oui (token) |
+| `GET` | `/api/geocode/` | Géocodage d'une adresse (`q`) via Nominatim, relayé par le backend | Non |
 | `GET` | `/api/tasks/{task_id}/` | État et résultat d'une tâche Celery | Oui (staff) |
 | `GET` | `/health/` | Sonde de disponibilité de l'API | Non |
 | `GET` | `/api/docs/` | Interface Swagger UI | Non |
@@ -847,7 +797,7 @@ se trouve dans [frontend/vite.config.js](frontend/vite.config.js).
 
 | Ressource | Stratégie | Cache | Limites | Justification |
 | --- | --- | --- | --- | --- |
-| App shell (HTML/JS/CSS/icônes) | **Precache** (28 entrées) | `workbox-precache` | Versionné par build | L'interface se charge instantanément, même hors ligne |
+| App shell (HTML/JS/CSS/icônes) | **Precache** | `workbox-precache` | Versionné par build | L'interface se charge instantanément, même hors ligne |
 | Tuiles OpenStreetMap | **StaleWhileRevalidate** | `osm-tiles` | 3 000 entrées, 14 jours | Les zones déjà visitées restent consultables, rafraîchies en arrière-plan |
 | Fonds de carte alternatifs (Carto, OpenFreeMap) | **StaleWhileRevalidate** | `map-tiles-alternate` | 1 500 entrées, 7 jours | Repli de fond de carte hors ligne |
 | Données API (GET `/api/`) | **NetworkFirst** | `geonearby-api` | Timeout 5 s, 300 entrées, 24 h | Données fraîches prioritaires, cache de secours en cas de coupure |
@@ -865,8 +815,9 @@ immédiatement.
 Nom `GeoNearby — Services de proximité`, `short_name` `GeoNearby`, affichage
 `standalone`, orientation `portrait-primary`, couleurs `#ffffff` /
 `#0d6efd`, icônes 192 px, 512 px, une icône **maskable** 512 px et un favicon
-SVG, ainsi que deux raccourcis applicatifs : « Autour de moi » (`/?action=nearby`)
-et « Mes favoris » (`/favorites`).
+SVG, ainsi que trois raccourcis applicatifs : « Autour de moi »
+(`/?action=nearby`), « Je me gare ici » (`/?park=1`) et « Mes lieux »
+(`/favorites`).
 
 ### Installabilité
 
@@ -1065,7 +1016,8 @@ dimaGeoNearby/
 │   │   ├── migrations/               # 0001 initiale, 0002 étiquettes + parking + historique
 │   │   ├── management/commands/
 │   │   │   ├── seed_categories.py    # Catégories + services de démonstration
-│   │   │   └── import_services.py    # Import GeoJSON / Overpass en CLI
+│   │   │   ├── import_services.py    # Import GeoJSON / Overpass en CLI
+│   │   │   └── ensure_postgis.py     # Crée l'extension PostGIS si absente (au démarrage)
 │   │   └── tests/                    # 57 tests
 │   │       ├── test_api.py           # Proximité, favoris, auth, import
 │   │       └── test_features.py      # Liens, facets, nearest, étiquettes, parking, historique
@@ -1150,4 +1102,3 @@ envisagez une instance auto-hébergée ou un fournisseur de tuiles commercial.
 Bibliothèques principales et leurs licences : Django (BSD-3-Clause), Django REST
 Framework (BSD-3-Clause), PostGIS (GPL-2.0), Celery (BSD-3-Clause), Vue.js
 (MIT), Leaflet (BSD-2-Clause), Bootstrap (MIT), Pinia (MIT).
-# as_dima_geonearby
