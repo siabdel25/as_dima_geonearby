@@ -1,0 +1,501 @@
+/**
+ * Styles globaux de GeoNearby — direction « signalétique urbaine ».
+ *
+ * Principes :
+ *   * une encre bleu nuit, un teal « route » pour agir, un jaune « signal »
+ *     réservé au parking et aux favoris : la couleur porte du sens ;
+ *   * des pictogrammes en carrés arrondis (comme les panneaux), pas de gouttes ;
+ *   * Bootstrap fournit la grille et les formulaires, ses variables sont
+ *     recalées ici sur les tokens `--gn-*`.
+ *
+ * Ce fichier ne contient que ce qui est partagé : les styles propres à un
+ * composant restent dans son bloc <style scoped>.
+ */
+
+/* ---------------------------------------------------------------------------
+ * Tokens
+ * ------------------------------------------------------------------------- */
+:root {
+  --gn-ink: #0f2540;
+  --gn-ink-2: #3d5069;
+  --gn-ink-3: #586a82; /* texte secondaire : 5,4:1 sur blanc */
+  --gn-paper: #f3f5f7;
+  --gn-surface: #ffffff;
+  --gn-line: #dde3ea;
+
+  --gn-route: #0a7c86;
+  --gn-route-strong: #075f67;
+  --gn-route-wash: #e2f2f3;
+
+  --gn-signal: #ffc933;
+  --gn-signal-wash: #fff6d6;
+  --gn-signal-ink: #4a3600;
+
+  --gn-alert: #c73a25;
+  --gn-alert-wash: #fdeceA;
+
+  --gn-r-lg: 18px;
+  --gn-r: 12px;
+  --gn-r-sm: 8px;
+  --gn-shadow-1: 0 1px 2px rgba(15, 37, 64, 0.06), 0 2px 8px rgba(15, 37, 64, 0.08);
+  --gn-shadow-2: 0 2px 4px rgba(15, 37, 64, 0.08), 0 12px 32px rgba(15, 37, 64, 0.16);
+
+  --gn-font-display: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', system-ui, sans-serif;
+  --gn-font-body: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --gn-topbar-h: 3.5rem;
+  --gn-tabbar-h: 4rem;
+
+  /* Recalage de Bootstrap sur les tokens. */
+  --bs-body-font-family: var(--gn-font-body);
+  --bs-body-color: var(--gn-ink);
+  --bs-body-bg: var(--gn-paper);
+  --bs-border-color: var(--gn-line);
+  --bs-border-radius: var(--gn-r-sm);
+  --bs-primary: var(--gn-route);
+  --bs-primary-rgb: 10, 124, 134;
+  --bs-link-color: var(--gn-route-strong);
+  --bs-link-hover-color: var(--gn-ink);
+  --bs-secondary-color: var(--gn-ink-3);
+  --bs-secondary-color-rgb: 88, 106, 130;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  /* Évite le rebond de page sur iOS lors du déplacement de la carte. */
+  overscroll-behavior-y: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.gn-display {
+  font-family: var(--gn-font-display);
+  letter-spacing: -0.01em;
+}
+
+/* Chiffres alignés : distances, durées, compteurs. */
+.gn-num {
+  font-family: var(--gn-font-display);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+:focus-visible {
+  outline: 3px solid var(--gn-route);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.visually-hidden-focusable:focus-visible {
+  outline-offset: 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * Boutons et champs (surcharges Bootstrap)
+ * ------------------------------------------------------------------------- */
+.btn {
+  --bs-btn-border-radius: var(--gn-r-sm);
+  --bs-btn-font-weight: 600;
+  font-family: var(--gn-font-display);
+  min-height: 2.5rem; /* cible tactile confortable */
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--gn-route);
+  --bs-btn-border-color: var(--gn-route);
+  --bs-btn-hover-bg: var(--gn-route-strong);
+  --bs-btn-hover-border-color: var(--gn-route-strong);
+  --bs-btn-active-bg: var(--gn-route-strong);
+  --bs-btn-active-border-color: var(--gn-route-strong);
+  --bs-btn-disabled-bg: var(--gn-route);
+  --bs-btn-disabled-border-color: var(--gn-route);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--gn-route-strong);
+  --bs-btn-border-color: var(--gn-route);
+  --bs-btn-hover-bg: var(--gn-route);
+  --bs-btn-hover-border-color: var(--gn-route);
+  --bs-btn-active-bg: var(--gn-route-strong);
+}
+
+/* Le bouton jaune : réservé à l'action « Je me gare ici ». */
+.btn-signal {
+  --bs-btn-color: var(--gn-ink);
+  --bs-btn-bg: var(--gn-signal);
+  --bs-btn-border-color: var(--gn-signal);
+  --bs-btn-hover-color: var(--gn-ink);
+  --bs-btn-hover-bg: #ffd75e;
+  --bs-btn-hover-border-color: #ffd75e;
+  --bs-btn-active-color: var(--gn-ink);
+  --bs-btn-active-bg: #f2b900;
+  --bs-btn-active-border-color: #f2b900;
+}
+
+.form-control,
+.form-select {
+  border-radius: var(--gn-r-sm);
+  border-color: #c5cfdb;
+  min-height: 2.75rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--gn-route);
+  box-shadow: 0 0 0 0.2rem rgba(10, 124, 134, 0.2);
+}
+
+.form-label {
+  font-weight: 600;
+  font-size: 0.875rem;
+  margin-bottom: 0.25rem;
+}
+
+/* ---------------------------------------------------------------------------
+ * Composants partagés
+ * ------------------------------------------------------------------------- */
+
+/* Carte : surface blanche, filet et ombre légère. */
+.gn-card {
+  background: var(--gn-surface);
+  border: 1px solid var(--gn-line);
+  border-radius: var(--gn-r);
+  box-shadow: var(--gn-shadow-1);
+}
+
+/* Étiquette de section en petites capitales. */
+.gn-eyebrow {
+  font-family: var(--gn-font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gn-ink-3);
+}
+
+/* Pictogramme carré arrondi, comme un panneau : --c fond, --ink glyphe. */
+.gn-picto {
+  --c: var(--gn-ink);
+  --ink: #fff;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.7rem;
+  background: var(--c);
+  color: var(--ink);
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.gn-picto--sm {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.gn-picto--lg {
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 0.9rem;
+  font-size: 1.5rem;
+}
+
+.gn-picto__p {
+  font-family: var(--gn-font-display);
+  font-weight: 800;
+  font-size: 1.2em;
+}
+
+/* Pastille de filtre (catégories, types, étiquettes). */
+.gn-chip {
+  --c: var(--gn-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0 0.8rem 0 0.4rem;
+  border: 1px solid var(--gn-line);
+  border-radius: 999px;
+  background: var(--gn-surface);
+  color: var(--gn-ink);
+  font-family: var(--gn-font-display);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.gn-chip:hover {
+  border-color: var(--gn-ink-3);
+}
+
+.gn-chip[aria-pressed='true'] {
+  background: var(--gn-ink);
+  border-color: var(--gn-ink);
+  color: #fff;
+}
+
+.gn-chip__count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+/* Étiquette personnelle (lecture seule). */
+.gn-tag {
+  --c: var(--gn-route);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c) 12%, white);
+  color: color-mix(in srgb, var(--c) 80%, black);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* Bouton rond d'icône (contrôles flottants sur la carte). */
+.gn-fab {
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--gn-surface);
+  color: var(--gn-ink);
+  font-size: 1.25rem;
+  box-shadow: var(--gn-shadow-2);
+  transition: transform 0.15s ease;
+}
+
+.gn-fab:hover {
+  transform: translateY(-1px);
+}
+
+.gn-fab--signal {
+  background: var(--gn-signal);
+}
+
+.gn-fab--active {
+  background: var(--gn-ink);
+  color: #fff;
+}
+
+/* ---------------------------------------------------------------------------
+ * Marqueurs Leaflet : carrés arrondis avec pointe, façon panneau
+ * ------------------------------------------------------------------------- */
+.gn-pin {
+  --c: var(--gn-ink);
+  --ink: #fff;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid #fff;
+  border-radius: 10px;
+  background: var(--c);
+  color: var(--ink);
+  font-size: 1rem;
+  box-shadow: 0 2px 6px rgba(15, 37, 64, 0.4);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+/* Pointe sous le carré. */
+.gn-pin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 10px;
+  height: 10px;
+  background: var(--c);
+  border-right: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: translateX(-50%) rotate(45deg);
+  border-bottom-right-radius: 3px;
+}
+
+.gn-pin__p {
+  font-family: var(--gn-font-display);
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+
+.gn-pin--active {
+  transform: scale(1.18);
+  box-shadow:
+    0 0 0 4px rgba(10, 124, 134, 0.35),
+    0 4px 10px rgba(15, 37, 64, 0.4);
+  z-index: 1000;
+}
+
+.gn-pin--pending {
+  animation: gn-bob 1.2s ease-in-out infinite;
+}
+
+/* Lieu archivé (historique) : visible mais en retrait. */
+.gn-pin--ghost {
+  opacity: 0.55;
+  filter: grayscale(0.35);
+}
+
+@keyframes gn-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+/* Position de l'utilisateur : point bleu pulsant. */
+.gn-me {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #1a73e8;
+  box-shadow: 0 0 0 1px rgba(26, 115, 232, 0.5);
+}
+
+.gn-me::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background: rgba(26, 115, 232, 0.3);
+  animation: gn-pulse 2s ease-out infinite;
+}
+
+@keyframes gn-pulse {
+  0% {
+    transform: scale(0.5);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Leaflet : fond de carte discret, contrôles et popups à la charte
+ * ------------------------------------------------------------------------- */
+/* Les tuiles OSM sont très colorées : on les adoucit pour que les marqueurs ressortent. */
+.leaflet-tile-pane {
+  filter: saturate(0.7) contrast(0.95) brightness(1.02);
+}
+
+.leaflet-container {
+  font-family: var(--gn-font-body);
+  background: #e9edf1;
+}
+
+.leaflet-bar {
+  border: 0 !important;
+  border-radius: var(--gn-r-sm) !important;
+  box-shadow: var(--gn-shadow-1) !important;
+  overflow: hidden;
+}
+
+.leaflet-bar a {
+  width: 2.25rem !important;
+  height: 2.25rem !important;
+  line-height: 2.25rem !important;
+  color: var(--gn-ink) !important;
+}
+
+.leaflet-control-attribution {
+  font-size: 0.6875rem;
+  border-radius: var(--gn-r-sm) 0 0 0;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: var(--gn-r);
+  box-shadow: var(--gn-shadow-2);
+  color: var(--gn-ink);
+}
+
+.leaflet-popup-content {
+  margin: 0.75rem 0.9rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.gn-popup__title {
+  font-family: var(--gn-font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  margin-bottom: 0.1rem;
+}
+
+.gn-popup__meta {
+  color: var(--gn-ink-3);
+  font-size: 0.8125rem;
+}
+
+.gn-popup__actions {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+
+.gn-popup__actions a {
+  flex: 1;
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--gn-r-sm);
+  background: var(--gn-route);
+  color: #fff;
+  font-family: var(--gn-font-display);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.gn-popup__actions a.is-secondary {
+  background: var(--gn-route-wash);
+  color: var(--gn-route-strong);
+}
+
+@media (max-width: 575.98px) {
+  /* Les popups ne doivent jamais dépasser la largeur de l'écran. */
+  .leaflet-popup-content {
+    max-width: 70vw;
+  }
+}
+
+/* Respecte la préférence système de réduction des animations. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

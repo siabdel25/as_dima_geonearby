@@ -1,0 +1,69 @@
+# ---------------------------------------------------------------------------
+# GeoNearby — fichiers ignorés par Git
+# ---------------------------------------------------------------------------
+
+# --- Secrets et environnement -------------------------------------------------
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# --- Python ------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# --- Django ------------------------------------------------------------------
+*.log
+db.sqlite3
+db.sqlite3-journal
+backend/media/
+backend/staticfiles/
+backend/static/
+local_settings.py
+
+# --- Tests et couverture -----------------------------------------------------
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.tox/
+coverage.xml
+*.cover
+
+# --- Node / Vite -------------------------------------------------------------
+node_modules/
+frontend/dist/
+frontend/dev-dist/
+frontend/.vite/
+.npm/
+.npm-cache/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Éditeurs ----------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# --- Systèmes d'exploitation -------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Données d'import volumineuses -------------------------------------------
+# Les extraits GeoJSON bruts ne sont pas versionnés (régénérables via Overpass).
+backend/data/*.geojson
+backend/media/imports/

@@ -1,0 +1,206 @@
+# ---------------------------------------------------------------------------
+# GeoNearby — orchestration complète
+# ---------------------------------------------------------------------------
+# Services :
+#   db       : PostgreSQL 16 + PostGIS 3.4  (données géospatiales)
+#   redis    : broker Celery + cache (Overpass, géocodage)
+#   backend  : API Django REST (GeoDjango)
+#   worker   : worker Celery (imports GeoJSON/Overpass, géocodage)
+#   beat     : planificateur Celery (tâches périodiques)
+#   frontend : PWA Vue 3 servie par nginx
+#
+# Démarrage :
+#   cp .env.example .env
+#   docker compose up -d --build
+#   docker compose exec backend python manage.py migrate
+#   docker compose exec backend python manage.py seed_categories --with-services
+#
+# Accès :
+#   API      -> http://localhost:8000/api/
+#   Swagger  -> http://localhost:8000/api/docs/
+#   Admin    -> http://localhost:8000/admin/
+#   PWA      -> http://localhost:8080/
+# ---------------------------------------------------------------------------
+
+name: geonearby
+
+# --- Fragments réutilisables -------------------------------------------------
+x-backend-common: &backend-common
+  build:
+    context: ./backend
+    dockerfile: Dockerfile
+  # Les variables sont lues depuis .env (voir .env.example).
+  env_file:
+    - .env
+  environment:
+    # Surcharges propres à l'exécution en conteneur.
+    POSTGRES_HOST: db
+    POSTGRES_PORT: 5432
+    CELERY_BROKER_URL: redis://redis:6379/0
+    CELERY_RESULT_BACKEND: redis://redis:6379/1
+    REDIS_URL: redis://redis:6379/2
+    PYTHONUNBUFFERED: 1
+  volumes:
+    # Montage du code : rechargement à chaud en développement.
+    - ./backend:/app
+    # Volume nommé pour les médias (fichiers GeoJSON importés).
+    - media_data:/app/media
+    - static_data:/app/staticfiles
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  # ---------------------------------------------------------------------------
+  # Base de données géospatiale
+  # ---------------------------------------------------------------------------
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: geonearby-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-geonearby}
+      POSTGRES_USER: ${POSTGRES_USER:-geonearby}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-geonearby}
+      # Encodage et tri adaptés au français.
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Script d'initialisation exécuté au premier démarrage
+      # (active PostGIS et les extensions utiles).
+      # NOTE : ce script ne s'exécute que si le volume `postgres_data` est vide.
+      # Les permissions du fichier hôte doivent être lisibles par le conteneur
+      # (644). En cas de doute, la migration Django active PostGIS de son côté
+      # (voir `services/migrations/0001_initial.py` et le garde-fou ci-dessous).
+      - ./backend/scripts/init-db.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+    ports:
+      # Exposé sur l'hôte pour permettre `manage.py` hors conteneur.
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-geonearby} -d ${POSTGRES_DB:-geonearby}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Redis : broker Celery et cache applicatif
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: geonearby-redis
+    command: >
+      redis-server
+      --appendonly yes
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    ports:
+      - "${REDIS_HOST_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # API Django + GeoDjango
+  # ---------------------------------------------------------------------------
+  backend:
+    <<: *backend-common
+    container_name: geonearby-backend
+    # Migrations puis serveur.
+    # `CREATE EXTENSION IF NOT EXISTS postgis` est exécuté avant les migrations :
+    # si le script d'init n'a pas tourné (volume préexistant, permissions), le
+    # backend garantit lui-même la présence de PostGIS. Cette instruction est
+    # idempotente et sans effet si l'extension est déjà installée.
+    # En production, remplacer la dernière ligne par :
+    #   gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3
+    command: >
+      sh -c "python manage.py ensure_postgis &&
+             python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput &&
+             python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "${BACKEND_HOST_PORT:-8000}:8000"
+
+  # ---------------------------------------------------------------------------
+  # Worker Celery : imports GeoJSON / Overpass, géocodage
+  # ---------------------------------------------------------------------------
+  worker:
+    <<: *backend-common
+    container_name: geonearby-worker
+    command: celery -A config worker -l info --concurrency=2
+    # Pas de port exposé : le worker communique via Redis.
+    # Le ping `celery inspect` nécessite que le nom de nœud soit résolu, ce qui
+    # n'est pas fiable dans un healthcheck : on vérifie le processus, puis on
+    # s'assure qu'il répond au broker.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "celery -A config inspect ping -t 10 >/dev/null 2>&1 || exit 1"
+      interval: 60s
+      timeout: 20s
+      retries: 3
+      start_period: 40s
+
+  # ---------------------------------------------------------------------------
+  # Planificateur Celery Beat : purge des services inactifs, rafraîchissements
+  # ---------------------------------------------------------------------------
+  beat:
+    <<: *backend-common
+    container_name: geonearby-beat
+    command: celery -A config beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    # Beat n'ouvre aucun port et l'image slim ne fournit ni `pgrep` ni `ps`.
+    # Le scheduler `DatabaseScheduler` matérialise en revanche les tâches
+    # planifiées dans la table `django_celery_beat_periodictask` : leur présence
+    # prouve que le planificateur a démarré et lu sa configuration.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          python -c "import os,django;
+          os.environ.setdefault('DJANGO_SETTINGS_MODULE','config.settings');
+          django.setup();
+          from django_celery_beat.models import PeriodicTask;
+          import sys;
+          sys.exit(0 if PeriodicTask.objects.exists() else 1)"
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 40s
+
+  # ---------------------------------------------------------------------------
+  # Frontend PWA (build Vite servi par nginx)
+  # ---------------------------------------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # L'URL de l'API est compilée dans le bundle au moment du build.
+        # En conteneur, le navigateur appelle l'API via l'hôte (localhost).
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000/api}
+    container_name: geonearby-frontend
+    ports:
+      - "${FRONTEND_HOST_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_started
+    restart: unless-stopped
+
+# --- Volumes persistants -----------------------------------------------------
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  media_data:
+    driver: local
+  static_data:
+    driver: local

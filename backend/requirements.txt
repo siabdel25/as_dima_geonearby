@@ -1,0 +1,38 @@
+# ---------------------------------------------------------------------------
+# GeoNearby — Dépendances backend
+# ---------------------------------------------------------------------------
+# Django 5.x + GeoDjango (PostGIS), DRF (API), Celery (tâches async).
+# ---------------------------------------------------------------------------
+
+# --- Framework & API -------------------------------------------------------
+Django==5.1.4
+djangorestframework==3.15.2
+django-cors-headers==4.6.0
+django-filter==24.3
+django-environ==0.11.2
+drf-spectacular==0.28.0        # Schéma OpenAPI + Swagger UI
+
+# --- Géospatial ------------------------------------------------------------
+# psycopg 3 : driver recommandé par Django 5 pour PostgreSQL/PostGIS.
+psycopg[binary]==3.2.3
+
+# --- Asynchrone ------------------------------------------------------------
+celery==5.4.0
+# redis-py >= 6.1.0 est EXIGE par le transport Redis de kombu (Celery 5.4).
+# En dessous, le worker Celery plante au demarrage avec VersionMismatch.
+redis==6.4.0
+django-celery-results==2.5.1
+django-celery-beat==2.7.0
+
+# --- Qualité / production --------------------------------------------------
+gunicorn==23.0.0
+whitenoise==6.8.2              # Service des fichiers statiques en production
+requests==2.32.3               # Appels Overpass / Nominatim
+
+# --- Développement & tests -------------------------------------------------
+pytest==8.3.4
+pytest-django==4.9.0
+pytest-cov==6.0.0
+black==24.10.0
+isort==5.13.2
+flake8==7.1.1

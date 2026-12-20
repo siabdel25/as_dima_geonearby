@@ -1,0 +1,28 @@
+# ---------------------------------------------------------------------------
+# Contexte de build de l'image frontend
+# ---------------------------------------------------------------------------
+
+# Dépendances et artefacts : reconstruits dans l'image.
+node_modules/
+dist/
+dev-dist/
+
+# Éditeurs
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Secrets et configuration locale
+.env
+.env.local
+.env.*.local
+
+# Git et documentation
+.git/
+.gitignore
+*.md
+
+# Logs
+npm-debug.log*
+yarn-error.log*
