@@ -418,7 +418,7 @@ npm run format     # formatage Prettier
 | `CELERY_BROKER_URL` | `redis://redis:6379/0` | Broker Celery |
 | `CELERY_RESULT_BACKEND` | `redis://redis:6379/1` | Backend de résultats Celery |
 | `CELERY_TASK_ALWAYS_EAGER` | `False` | Exécution synchrone des tâches (tests, dev sans worker) |
-| `REDIS_URL` | `redis://redis:6379/2` | Cache applicatif (Overpass, géocodage) — défini dans `docker-compose.yml`, absent de `.env.example` |
+| `REDIS_URL` | `redis://redis:6379/2` | Cache applicatif (Overpass, géocodage) |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Origines autorisées pour le frontend |
 | `OVERPASS_API_URL` | `https://overpass-api.de/api/interpreter` | Instance Overpass interrogée |
 | `NOMINATIM_API_URL` | `https://nominatim.openstreetmap.org` | Instance Nominatim interrogée |
