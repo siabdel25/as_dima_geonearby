@@ -1064,6 +1064,7 @@ dimaGeoNearby/
 ├── docker-compose.yml                # db, redis, backend, worker, beat, frontend
 ├── .env.example                      # Variables backend et orchestration
 ├── .gitignore
+├── LICENSE                           # Licence MIT
 ├── docs/API.md                       # Guide d'utilisation de l'API
 ├── ROADMAP.md                        # Vision et jalons
 ├── TODO.md                           # Tâches concrètes, par priorité
@@ -1083,9 +1084,8 @@ concrètes, classées par priorité, dans [TODO.md](TODO.md).
 
 ## Licence et attribution
 
-Le code source de GeoNearby est distribué sous licence **MIT**. Reportez-vous
-au fichier `LICENSE` du dépôt ; en son absence, considérez les conditions MIT
-comme applicables.
+Le code source de GeoNearby est distribué sous licence **MIT** : voir le
+fichier [LICENSE](LICENSE).
 
 Les données cartographiques et les points d'intérêt proviennent
 d'OpenStreetMap et restent soumis à la licence **ODbL**. L'attribution
